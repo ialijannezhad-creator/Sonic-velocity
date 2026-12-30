@@ -65,11 +65,10 @@ button:active{transform:scale(.97)}.secondary{background:rgba(10,32,60,.76);box-
 
   if (startButton) startButton.addEventListener("click", () => {
     uiState.startRequested = true;
-    const overlay = $ui("start");
-    if (overlay) overlay.style.display = "none";
     if (typeof window.__sonicStartGame === "function") {
       window.__sonicStartGame();
     } else {
+      startButton.textContent = "STARTING…";
       const status = $ui("modelStatus");
       if (status) status.textContent = "START REQUESTED • INITIALIZING 3D ENGINE…";
     }
@@ -83,10 +82,16 @@ button:active{transform:scale(.97)}.secondary{background:rgba(10,32,60,.76);box-
     }
   });
 
+  const errorBanner = document.createElement("div");
+  errorBanner.style.cssText = "position:fixed;z-index:30;left:12px;right:12px;top:12px;display:none;padding:10px 12px;border:1px solid #ff7777;border-radius:10px;background:rgba(45,8,15,.94);color:#ffd8d8;font:12px/1.45 system-ui,sans-serif;overflow-wrap:anywhere;pointer-events:none";
+  document.body.appendChild(errorBanner);
   const showEngineError = message => {
+    const detail = ("ENGINE ERROR: " + String(message || "Unknown error")).slice(0, 170);
+    errorBanner.textContent = detail;
+    errorBanner.style.display = "block";
     const status = $ui("modelStatus");
     if (status) {
-      status.textContent = ("ENGINE ERROR: " + String(message || "Unknown error")).slice(0, 170);
+      status.textContent = detail;
       status.style.color = "#ff9b9b";
     }
   };
@@ -409,6 +414,7 @@ window.__sonicSetQuality = nextQuality => {
  sun.shadow.mapSize.set(quality===0?512:quality===1?1024:2048,quality===0?512:quality===1?1024:2048);
  sun.shadow.map?.dispose();sun.shadow.needsUpdate=true;
 };
+if(window.__sonicUiState) window.__sonicSetQuality(window.__sonicUiState.quality);
 if(window.__sonicUiState?.startRequested) startGame();
 $("pauseBtn").onclick=pauseGame;$("resumeBtn").onclick=pauseGame;$("restartBtn").onclick=restartGame;
 
