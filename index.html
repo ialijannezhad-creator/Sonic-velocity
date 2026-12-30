@@ -62,6 +62,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 const $ = id => document.getElementById(id);
 const isMobile = matchMedia("(pointer:coarse)").matches;
 let quality = isMobile ? 0 : 1;
+$("qualityBtn").textContent=["QUALITY: LOW","QUALITY: AUTO","QUALITY: HIGH"][quality];
 const renderer = new THREE.WebGLRenderer({antialias:!isMobile, powerPreference:"high-performance"});
 renderer.setPixelRatio(Math.min(devicePixelRatio, isMobile ? 1.25 : 1.8));
 renderer.setSize(innerWidth,innerHeight);
