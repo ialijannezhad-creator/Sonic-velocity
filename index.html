@@ -435,6 +435,7 @@ function updateGrass(forward){
  const shrubMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.94});
  const shrubCount=quality===0?34:quality===1?(isMobile?70:105):(isMobile?92:145);
  const shrubs=new THREE.InstancedMesh(shrubGeo,shrubMat,shrubCount*3),shrubItems=[];
+ let shrubColorsReady=false;
  for(let i=0;i<shrubCount;i++){
   shrubItems.push({z:-242+Math.random()*260,side:Math.random()<.5?-1:1,
    distance:9.8+Math.random()*15,scale:.58+Math.random()*1.12,seed:Math.random()*6.28});
@@ -448,11 +449,12 @@ function updateGrass(forward){
     dummy.rotation.set(item.seed*.2,item.seed+j*.9,item.seed*.1);
     dummy.scale.set(item.scale*(j===1?1.05:.82),item.scale*(.72+(j%2)*.12),item.scale*.86);
     dummy.updateMatrix();shrubs.setMatrixAt(slot,dummy.matrix);
-    if(shrubs.setColorAt){const color=new THREE.Color().setHSL(.27+(j%2)*.035,.34,.25+(j*.035));shrubs.setColorAt(slot,color);}
+    if(!shrubColorsReady&&shrubs.setColorAt){const color=new THREE.Color().setHSL(.27+(j%2)*.035,.34,.25+(j*.035));shrubs.setColorAt(slot,color);}
    }
   }
   shrubs.instanceMatrix.needsUpdate=true;
-  if(shrubs.instanceColor)shrubs.instanceColor.needsUpdate=true;
+  if(shrubs.instanceColor&&!shrubColorsReady)shrubs.instanceColor.needsUpdate=true;
+  shrubColorsReady=true;
  }
  function updateShrubs(forward){
   for(const item of shrubItems){item.z+=forward;if(item.z>22){item.z=-242-Math.random()*12;item.side=Math.random()<.5?-1:1;item.distance=9.8+Math.random()*15;item.scale=.58+Math.random()*1.12;item.seed=Math.random()*6.28;}}
@@ -772,7 +774,7 @@ function update(dt){
   const spinProgress=THREE.MathUtils.smoothstep(state.spinTime/.88,0,1);
   sonicVisual.rotation.x=spinProgress*Math.PI*2;
  }else if(!airborne){
-  sonicVisual.rotation.x=THREE.MathUtils.damp(sonicVisual.rotation.x,0,.0+5,dt);
+  sonicVisual.rotation.x=THREE.MathUtils.damp(sonicVisual.rotation.x,0,5,dt);
   sonicVisual.rotation.y=THREE.MathUtils.damp(sonicVisual.rotation.y,Math.sin(state.phase*runRate)*.018,4,dt);
  }
  if(sonicMixer)sonicMixer.update(dt);
