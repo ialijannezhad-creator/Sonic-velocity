@@ -216,7 +216,7 @@ const leafMats=[0x285f3d,0x34754a,0x477f4a,0x1f563e].map(c=>new THREE.MeshStanda
 const rockMat=new THREE.MeshStandardMaterial({map:rockMap,normalMap:rockSurface.normalMap,normalScale:new THREE.Vector2(.75,.75),roughness:.93});
 const waterMat=new THREE.MeshPhysicalMaterial({color:0x278fa8,roughness:.2,metalness:.12,transparent:true,opacity:.94,clearcoat:.8,clearcoatRoughness:.16});
 waterMat.onBeforeCompile=shader=>{shader.uniforms.uWaveTime={value:0};waterMat.userData.waveUniform=shader.uniforms.uWaveTime;shader.vertexShader=shader.vertexShader.replace("#include <common>","#include <common>\\nuniform float uWaveTime;").replace("#include <begin_vertex>","#include <begin_vertex>\\ntransformed.z += sin(position.x*0.055+uWaveTime*1.25)*0.10 + cos(position.y*0.07-uWaveTime)*0.065;");};
-const goldMat=new THREE.MeshStandardMaterial({color:0xffd33d,metalness:.68,roughness:.24,emissive:0x4a2b00,emissiveIntensity:.22});
+const goldMat=new THREE.MeshPhysicalMaterial({color:0xffc83f,metalness:.9,roughness:.16,clearcoat:1,clearcoatRoughness:.08,emissive:0x8a4b00,emissiveIntensity:.22});
 const redMat=new THREE.MeshStandardMaterial({color:0xd82c34,roughness:.42,metalness:.08});
 const blueMat=new THREE.MeshStandardMaterial({color:0x087be8,roughness:.34,metalness:.05});
 const darkBlueMat=new THREE.MeshStandardMaterial({color:0x0753a7,roughness:.43});
@@ -541,6 +541,29 @@ glowGrad.addColorStop(0,"rgba(255,218,112,.72)");glowGrad.addColorStop(.34,"rgba
 glowCtx.fillStyle=glowGrad;glowCtx.fillRect(0,0,128,128);
 const ringGlowTexture=new THREE.CanvasTexture(glowCanvas);
 const ringObjects=[],hazardObjects=[];
+const sparkPositions=new Float32Array(30*3);
+for(let i=0;i<30;i++)sparkPositions[i*3+1]=-1000;
+const sparkGeometry=new THREE.BufferGeometry();
+sparkGeometry.setAttribute("position",new THREE.BufferAttribute(sparkPositions,3));
+const sparkMaterial=new THREE.PointsMaterial({color:0xffdf82,size:.16,map:ringGlowTexture,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false});
+const sparkPoints=new THREE.Points(sparkGeometry,sparkMaterial);scene.add(sparkPoints);
+const sparkParticles=Array(30).fill(null);let sparkCursor=0;
+function spawnRingBurst(position){
+ for(let i=0;i<9;i++){
+  const angle=i/9*Math.PI*2,speed=2.2+Math.random()*3.2;
+  sparkParticles[sparkCursor]={x:position.x,y:position.y,z:position.z,vx:Math.cos(angle)*speed,vy:(Math.random()-.15)*4,vz:Math.sin(angle)*speed,life:.32+Math.random()*.22};
+  sparkCursor=(sparkCursor+1)%sparkParticles.length;
+ }
+}
+function updateSparks(dt){
+ const a=sparkGeometry.attributes.position.array;
+ for(let i=0;i<sparkParticles.length;i++){
+  const p=sparkParticles[i];
+  if(p&&p.life>0){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vy-=9*dt;a[i*3]=p.x;a[i*3+1]=p.y;a[i*3+2]=p.z;}
+  else{sparkParticles[i]=null;a[i*3]=0;a[i*3+1]=-1000;a[i*3+2]=0;}
+ }
+ sparkGeometry.attributes.position.needsUpdate=true;
+}
 function addRing(z,lane){
  const mesh=new THREE.Group();
  const ring=new THREE.Mesh(ringGeo,goldMat),inner=new THREE.Mesh(ringInnerGeo,ringInnerMat);
@@ -622,7 +645,7 @@ function update(dt){
  if(state.paused)return;
  state.phase+=dt;
  if(!state.started){
-  updateClouds(dt);
+  updateSparks(dt);updateClouds(dt);
   const idleSwing=Math.sin(state.phase*2.7);
   animateSonicPose(idleSwing,false,false,true);
   if(waterMat.userData.waveUniform)waterMat.userData.waveUniform.value=state.phase;
@@ -659,13 +682,20 @@ function update(dt){
  if(sonicMixer)sonicMixer.update(dt);
  shadowBlob.scale.setScalar(1-state.y*.12);shadowBlob.material.opacity=Math.max(.08,.3-state.y*.07);
  for(const item of ringObjects){item.z+=forward;if(item.z>8){item.z-=250;item.active=true;item.mesh.visible=true}item.mesh.position.set(pathX(item.z)+item.lane,1.72+Math.sin(state.phase*2+item.phase)*.10,item.z);item.ring.rotation.y=Math.sin(state.phase*2.2+item.phase)*.95;item.inner.rotation.y=-item.ring.rotation.y*.72;item.halo.material.opacity=.32+.16*(.5+.5*Math.sin(state.phase*3+item.phase));
-  if(item.active&&Math.abs(item.z-2.2)<1.15&&Math.abs(item.mesh.position.x-sonic.position.x)<1.15&&Math.abs(item.mesh.position.y-(sonic.position.y+.25))<1.5){item.active=false;item.mesh.visible=false;state.rings++;$("rings").textContent=String(state.rings).padStart(3,"0");state.boost=Math.min(100,state.boost+2.5)}
+  if(item.active&&Math.abs(item.z-2.2)<1.15&&Math.abs(item.mesh.position.x-sonic.position.x)<1.15&&Math.abs(item.mesh.position.y-(sonic.position.y+.25))<1.5){item.active=false;item.mesh.visible=false;spawnRingBurst(item.mesh.position);state.rings++;$("rings").textContent=String(state.rings).padStart(3,"0");state.boost=Math.min(100,state.boost+2.5)}
  }
  for(const item of hazardObjects){item.z+=forward;if(item.z>9)item.z-=250;item.mesh.position.set(pathX(item.z)+item.lane,terrainHeight(pathX(item.z)+item.lane,item.z)+.6,item.z);item.mesh.rotation.y+=dt*.45;
   if(state.invuln<=0&&Math.abs(item.z-2.2)<1.05&&Math.abs(item.mesh.position.x-sonic.position.x)<1.35&&state.y<1.1){state.speed=Math.max(9,state.speed*.48);state.boost=Math.max(0,state.boost-15);state.invuln=1.1;hitFlash=.22}
  }
  if(state.invuln>0)state.invuln-=dt;if(hitFlash>0)hitFlash-=dt;
- for(const s of streaks){if(boosting){s.visible=true;s.position.set(pathX(-8)+ (Math.random()-.5)*19,1+Math.random()*5,-2-Math.random()*28);s.scale.z=.6+Math.random()*2}else s.visible=false}
+ updateSparks(dt);
+ for(const s of streaks){
+  if(boosting){
+   if(!s.visible){s.visible=true;s.position.set(pathX(-8)+(Math.random()-.5)*19,1+Math.random()*5,-28-Math.random()*20);s.scale.z=.7+Math.random()*1.8;}
+   s.position.z+=dt*(34+state.speed*.32);
+   if(s.position.z>11){s.position.set(pathX(-8)+(Math.random()-.5)*19,1+Math.random()*5,-30-Math.random()*18);s.scale.z=.7+Math.random()*1.8;}
+  }else s.visible=false;
+ }
  camera.fov=THREE.MathUtils.damp(camera.fov,boosting?78:66,3,dt);camera.updateProjectionMatrix();
  const cx=pathX(0)+state.lane*.28;
  camera.position.x=THREE.MathUtils.damp(camera.position.x,cx,3.4,dt);
