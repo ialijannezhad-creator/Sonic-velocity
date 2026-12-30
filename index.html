@@ -125,7 +125,7 @@ function terrainHeight(x,z){return -1.2 + Math.sin(z*.033+x*.019)*.48 + Math.sin
 function pathX(z){return Math.sin(z*.012)*5.3+Math.sin(z*.031)*1.15;}
 const terrainGeo=new THREE.PlaneGeometry(340,430,120,160);terrainGeo.rotateX(-Math.PI/2);
 const pos=terrainGeo.attributes.position;
-for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i);pos.setY(i,terrainHeight(x,z)-.08)}
+for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i);pos.setY(i,terrainHeight(x,z-95)-.08)}
 terrainGeo.computeVertexNormals();
 const terrain=new THREE.Mesh(terrainGeo,grassMat);terrain.position.z=-95;terrain.receiveShadow=true;scene.add(terrain);
 
@@ -134,7 +134,7 @@ function ribbon(width,yOffset,material){
  const verts=[],uv=[],idx=[],segments=260;
  for(let i=0;i<=segments;i++){const z=30-i*1.12,cx=pathX(z),y=terrainHeight(cx,z)+yOffset;
   verts.push(cx-width/2,y,z,cx+width/2,y,z);uv.push(0,i/segments*26,1,i/segments*26);
-  if(i<segments){const a=i*2;idx.push(a,a+2,a+1,a+1,a+2,a+3)}
+  if(i<segments){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}
  }
  const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(verts,3));g.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();const m=new THREE.Mesh(g,material);m.receiveShadow=true;m.castShadow=false;scene.add(m);return m;
 }
@@ -248,14 +248,14 @@ function update(dt){
  const target=boosting?51:27;
  state.speed=THREE.MathUtils.damp(state.speed,target,boosting?2.8:1.05,dt);
  if(boosting)state.boost=Math.max(0,state.boost-11*dt);else state.boost=Math.min(100,state.boost+4.2*dt);
- state.lane=THREE.MathUtils.clamp(state.lane+(input.right?1:0)-(input.left?1:0),-4.9,4.9);
+ state.lane=THREE.MathUtils.clamp(state.lane+((input.right?1:0)-(input.left?1:0))*dt*5.4,-4.9,4.9);
  const forward=state.speed*dt*.58;
  const oldY=state.y;
  if(input.jump&&state.onGround){state.vy=12.6;state.onGround=false;state.stomp=false}
  if(input.stomp&&!state.onGround){state.vy=-22;state.stomp=true}
  state.vy-=29*dt;state.y+=state.vy*dt;
  if(state.y<=0){state.y=0;state.vy=0;state.onGround=true;state.stomp=false}
- sonic.position.set(pathX(0)+state.lane,terrainHeight(pathX(0)+state.lane,0)+state.y+1.05,2.2);
+ sonic.position.set(pathX(0)+state.lane,terrainHeight(pathX(0)+state.lane,0)+state.y,2.2);
  const targetLean=(input.left?-.22:input.right?.22:0)+(boosting?-.08:0);
  sonic.rotation.z=THREE.MathUtils.damp(sonic.rotation.z,targetLean,8,dt);
  sonic.rotation.x=THREE.MathUtils.damp(sonic.rotation.x,state.y>0?-.16:boosting?-.12:0,5,dt);
@@ -281,7 +281,7 @@ function update(dt){
  camera.position.x=THREE.MathUtils.damp(camera.position.x,cx,3.4,dt);
  camera.position.y=THREE.MathUtils.damp(camera.position.y,5.3+state.y*.22,3,dt);
  camera.position.z=THREE.MathUtils.damp(camera.position.z,13.3,3,dt);
- camera.lookAt(sonic.position.x*.38,sonic.position.y+.65,-8.5);
+ camera.lookAt(sonic.position.x*.38,sonic.position.y+1.95,-8.5);
  $("speed").textContent=String(Math.round(state.speed*3.6)).padStart(3,"0");
  $("boostfill").style.width=state.boost+"%";
  $("moveName").textContent=boosting?"BOOST":state.stomp?"STOMP":airborne?"JUMP / AIR CONTROL":"RUN";
