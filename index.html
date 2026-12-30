@@ -251,12 +251,16 @@ function poseSonicBone(name,axis,angle){
 async function loadSonicModel(){
  const status=$("modelStatus"),button=$("startBtn");
  status.textContent="DOWNLOADING SONIC CHARACTER…";
- button.disabled=true;
- button.textContent="LOADING SONIC…";
+ button.disabled=false;
+ button.textContent="START RUN  ▶";
  try{
-  const response=await fetch(SONIC_MODEL_URL,{mode:"cors",cache:"force-cache"});
-  if(!response.ok) throw new Error("Model download failed: HTTP "+response.status);
-  const source=await response.arrayBuffer();
+  let source=null,lastError=null;
+  const modelUrls=[SONIC_MODEL_URL,"https://raw.githubusercontent.com/ialijannezhad-creator/Sonic-velocity/bc597c56df917ddb2f7151ce029514f51d962431/sonic_hd_full_rigged.glb"];
+  for(const url of modelUrls){
+   try{const response=await fetch(url,{mode:"cors",cache:"no-store"});if(!response.ok)throw new Error("HTTP "+response.status);source=await response.arrayBuffer();if(source.byteLength<20)throw new Error("Empty model response");break;}
+   catch(error){lastError=error;}
+  }
+  if(!source)throw lastError||new Error("Model download failed");
   const compatible=makePbrCompatibleGlb(source);
   const loader=new GLTFLoader();
   const gltf=await new Promise((resolve,reject)=>{
@@ -309,9 +313,9 @@ async function loadSonicModel(){
   button.textContent="START RUN  ▶";
  }catch(error){
   console.error("Sonic model could not be loaded:",error);
-  status.textContent="SONIC MODEL FAILED TO LOAD • CHECK CONNECTION AND RELOAD";
-  button.disabled=true;
-  button.textContent="MODEL UNAVAILABLE";
+  status.textContent="SONIC MODEL FAILED TO LOAD • GAME CAN STILL START";
+  button.disabled=false;
+  button.textContent="START RUN  ▶";
  }
 }
 loadSonicModel();
@@ -343,7 +347,7 @@ addEventListener("keydown",e=>{if(["ArrowLeft","ArrowRight","ArrowUp","ArrowDown
 addEventListener("keyup",e=>{if(e.code==="ArrowLeft"||e.code==="KeyA")setControl("left",false);if(e.code==="ArrowRight"||e.code==="KeyD")setControl("right",false);
  if(e.code==="Space"||e.code==="ArrowUp"||e.code==="KeyW")setControl("jump",false);if(e.code.startsWith("Shift"))setControl("boost",false);if(e.code.startsWith("Control"))setControl("stomp",false)});
 document.querySelectorAll("[data-control]").forEach(b=>{const k=b.dataset.control;b.addEventListener("pointerdown",e=>{e.preventDefault();setControl(k,true);b.setPointerCapture(e.pointerId)});for(const ev of ["pointerup","pointercancel","lostpointercapture"])b.addEventListener(ev,()=>setControl(k,false))});
-function startGame(){state.started=true;state.paused=false;$("start").style.display="none";$("pause").style.display="none"}
+function startGame(){state.started=true;state.paused=false;$("start").style.display="none";$("pause").style.display="none";if(!sonicVisual.children.length){$("moveName").textContent="SONIC MODEL NOT LOADED";$("modelStatus").textContent="GAME STARTED • SONIC MODEL IS STILL UNAVAILABLE";}}
 function pauseGame(){if(!state.started)return;state.paused=!state.paused;$("pause").style.display=state.paused?"grid":"none";if(state.paused){input.left=input.right=input.jump=input.boost=input.stomp=false}}
 function restartGame(){state.speed=0;state.lane=0;state.y=0;state.vy=0;state.onGround=true;state.rings=0;state.boost=65;state.phase=0;state.invuln=0;ringObjects.forEach(o=>{o.active=true;o.mesh.visible=true});$("rings").textContent="000";$("start").style.display="grid";$("pause").style.display="none";state.started=false;state.paused=false}
 $("startBtn").onclick=startGame;$("pauseBtn").onclick=pauseGame;$("resumeBtn").onclick=pauseGame;$("restartBtn").onclick=restartGame;
