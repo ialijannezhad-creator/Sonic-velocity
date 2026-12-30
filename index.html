@@ -47,7 +47,7 @@ button:active{transform:scale(.97)}.secondary{background:rgba(10,32,60,.76);box-
  <div id="move">MOVE: <b id="moveName">READY</b></div>
  <div id="boostlabel">BOOST ENERGY</div><div id="boostmeter"><div id="boostfill"></div></div>
 </div>
-<div id="start"><div class="panel"><div class="eyebrow">SEGA-INSPIRED FAN PROJECT • STAGE 01</div><h1>EMERALD<br><span>COAST</span></h1><p>A fast third-person 3D runner through a sunlit coastal forest. Build speed, chain jumps, collect rings and activate Boost to tear through the route.</p><div class="actions"><button id="startBtn">START RUN&nbsp; ▶</button><button class="secondary" id="qualityBtn">QUALITY: AUTO</button></div><div id="controlsNote">KEYBOARD: A / D OR ARROWS — STEER&nbsp;&nbsp; SPACE — JUMP&nbsp;&nbsp; SHIFT — BOOST&nbsp;&nbsp; CTRL — STOMP<br>TOUCH: ON-SCREEN CONTROLS • LANDSCAPE MODE RECOMMENDED<br>SONIC MODEL: ELECTROGAMER777 • SKETCHFAB • CC BY 4.0</div><div id="modelStatus" style="margin-top:12px;font-size:11px;letter-spacing:1px;color:#8fe8ff">LOADING SONIC MODEL…</div></div></div>
+<div id="start"><div class="panel"><div class="eyebrow">SEGA-INSPIRED FAN PROJECT • STAGE 01</div><h1>EMERALD<br><span>COAST</span></h1><p>A fast third-person 3D runner through a sunlit coastal forest. Build speed, chain jumps, collect rings and activate Boost to tear through the route.</p><div class="actions"><button id="startBtn">START RUN&nbsp; ▶</button><button class="secondary" id="qualityBtn">QUALITY: AUTO</button></div><div id="controlsNote">KEYBOARD: A / D OR ARROWS — STEER&nbsp;&nbsp; SPACE — JUMP&nbsp;&nbsp; SHIFT — BOOST&nbsp;&nbsp; CTRL — STOMP<br>TOUCH: ON-SCREEN CONTROLS • LANDSCAPE MODE RECOMMENDED<br>CHARACTER: <a href="https://sketchfab.com/3d-models/sonic-hd-full-rigged-65cc641a3adf42468641cc208a858187" target="_blank" rel="noopener">SONIC HD FULL RIGGED BY ELECTROGAMER777</a> • <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> • MODIFIED</div><div id="modelStatus" style="margin-top:12px;font-size:11px;letter-spacing:1px;color:#8fe8ff">LOADING SONIC MODEL…</div></div></div>
 <div id="pause"><div class="panel"><div class="eyebrow">EMERALD COAST • ACT 01</div><h1 style="font-size:48px">PAUSED</h1><p>Take a breath. Your run is saved for this session.</p><div class="actions"><button id="resumeBtn">RESUME</button><button class="secondary" id="restartBtn">RESTART RUN</button></div></div></div>
 <div id="mobile"><div class="pad"><button class="touch" data-control="left">◀</button><button class="touch" data-control="right">▶</button></div><div class="pad"><button class="touch" data-control="jump">↑<span>JUMP</span></button><button class="touch large" data-control="boost">⚡<span>BOOST</span></button></div></div>
 <div id="portrait">⟳<br><br>Please rotate your device to landscape to play.</div>
@@ -181,10 +181,7 @@ shadowBlob.rotation.x=-Math.PI/2;shadowBlob.position.y=.025;sonic.add(shadowBlob
 const SONIC_MODEL_URL="https://cdn.jsdelivr.net/gh/ialijannezhad-creator/Sonic-velocity@bc597c56df917ddb2f7151ce029514f51d962431/sonic_hd_full_rigged.glb";
 const sonicBoneRest=new Map();
 let sonicMixer=null;
-let sonicModelReady=false;
 const axisX=new THREE.Vector3(1,0,0);
-const axisY=new THREE.Vector3(0,1,0);
-const axisZ=new THREE.Vector3(0,0,1);
 
 function makePbrCompatibleGlb(buffer){
  const bytes=new Uint8Array(buffer);
@@ -267,6 +264,8 @@ async function loadSonicModel(){
   });
 
   const model=gltf.scene;
+  // The source rig faces +X; orient Sonic down the course (-Z).
+  model.rotation.y=Math.PI/2;
   model.updateMatrixWorld(true);
   const bounds=new THREE.Box3().setFromObject(model);
   const size=bounds.getSize(new THREE.Vector3());
@@ -297,7 +296,6 @@ async function loadSonicModel(){
    if(object.isBone) sonicBoneRest.set(object.name,{node:object,rest:object.quaternion.clone()});
   });
   sonicVisual.add(model);
-  sonicModelReady=true;
 
   // The supplied Take 01 clip has only time-zero keys. Do not play a zero-duration clip.
   // Keep a mixer available for proper authored clips added to this rig later.
