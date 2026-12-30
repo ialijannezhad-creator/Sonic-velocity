@@ -255,7 +255,7 @@ function update(dt){
  if(input.stomp&&!state.onGround){state.vy=-22;state.stomp=true}
  state.vy-=29*dt;state.y+=state.vy*dt;
  if(state.y<=0){state.y=0;state.vy=0;state.onGround=true;state.stomp=false}
- sonic.position.set(pathX(0)+state.lane,terrainHeight(pathX(0)+state.lane,0)+state.y,2.2);
+ sonic.position.set(pathX(0)+state.lane,terrainHeight(pathX(0)+state.lane,0)+.2+state.y,2.2);
  const targetLean=(input.left?-.22:input.right?.22:0)+(boosting?-.08:0);
  sonic.rotation.z=THREE.MathUtils.damp(sonic.rotation.z,targetLean,8,dt);
  sonic.rotation.x=THREE.MathUtils.damp(sonic.rotation.x,state.y>0?-.16:boosting?-.12:0,5,dt);
