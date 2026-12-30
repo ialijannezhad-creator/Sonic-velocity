@@ -47,13 +47,14 @@ button:active{transform:scale(.97)}.secondary{background:rgba(10,32,60,.76);box-
  <div id="move">MOVE: <b id="moveName">READY</b></div>
  <div id="boostlabel">BOOST ENERGY</div><div id="boostmeter"><div id="boostfill"></div></div>
 </div>
-<div id="start"><div class="panel"><div class="eyebrow">SEGA-INSPIRED FAN PROJECT • STAGE 01</div><h1>EMERALD<br><span>COAST</span></h1><p>A fast third-person 3D runner through a sunlit coastal forest. Build speed, chain jumps, collect rings and activate Boost to tear through the route.</p><div class="actions"><button id="startBtn">START RUN&nbsp; ▶</button><button class="secondary" id="qualityBtn">QUALITY: AUTO</button></div><div id="controlsNote">KEYBOARD: A / D OR ARROWS — STEER&nbsp;&nbsp; SPACE — JUMP&nbsp;&nbsp; SHIFT — BOOST&nbsp;&nbsp; CTRL — STOMP<br>TOUCH: ON-SCREEN CONTROLS • LANDSCAPE MODE RECOMMENDED</div></div></div>
+<div id="start"><div class="panel"><div class="eyebrow">SEGA-INSPIRED FAN PROJECT • STAGE 01</div><h1>EMERALD<br><span>COAST</span></h1><p>A fast third-person 3D runner through a sunlit coastal forest. Build speed, chain jumps, collect rings and activate Boost to tear through the route.</p><div class="actions"><button id="startBtn">START RUN&nbsp; ▶</button><button class="secondary" id="qualityBtn">QUALITY: AUTO</button></div><div id="controlsNote">KEYBOARD: A / D OR ARROWS — STEER&nbsp;&nbsp; SPACE — JUMP&nbsp;&nbsp; SHIFT — BOOST&nbsp;&nbsp; CTRL — STOMP<br>TOUCH: ON-SCREEN CONTROLS • LANDSCAPE MODE RECOMMENDED<br>SONIC MODEL: ELECTROGAMER777 • SKETCHFAB • CC BY 4.0</div><div id="modelStatus" style="margin-top:12px;font-size:11px;letter-spacing:1px;color:#8fe8ff">LOADING SONIC MODEL…</div></div></div>
 <div id="pause"><div class="panel"><div class="eyebrow">EMERALD COAST • ACT 01</div><h1 style="font-size:48px">PAUSED</h1><p>Take a breath. Your run is saved for this session.</p><div class="actions"><button id="resumeBtn">RESUME</button><button class="secondary" id="restartBtn">RESTART RUN</button></div></div></div>
 <div id="mobile"><div class="pad"><button class="touch" data-control="left">◀</button><button class="touch" data-control="right">▶</button></div><div class="pad"><button class="touch" data-control="jump">↑<span>JUMP</span></button><button class="touch large" data-control="boost">⚡<span>BOOST</span></button></div></div>
 <div id="portrait">⟳<br><br>Please rotate your device to landscape to play.</div>
 <script type="module">
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
 import { Sky } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/objects/Sky.js";
+import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js";
 
 const $ = id => document.getElementById(id);
 const isMobile = matchMedia("(pointer:coarse)").matches;
@@ -171,41 +172,151 @@ for(let i=0;i<rocks.count;i++){const z=-240+Math.random()*270,side=Math.random()
  dummy.position.set(x,y+.35,z);dummy.rotation.set(Math.random(),Math.random()*6,Math.random());dummy.scale.set(.35+Math.random()*1.5,.2+Math.random()*.7,.4+Math.random());dummy.updateMatrix();rocks.setMatrixAt(i,dummy.matrix)}
 rocks.castShadow=true;rocks.receiveShadow=true;scene.add(rocks);
 
-// Procedurally articulated runner; all joints animate with the movement state.
+// Real Sonic character loaded from the repository GLB asset.
 const sonic=new THREE.Group();scene.add(sonic);
-const torso=new THREE.Mesh(new THREE.SphereGeometry(.42,20,16),blueMat);torso.scale.set(.82,1.18,.72);torso.position.y=1.06;torso.castShadow=true;sonic.add(torso);
-const chest=new THREE.Mesh(new THREE.SphereGeometry(.28,16,12),creamMat);chest.scale.set(.9,1.2,.44);chest.position.set(0,1.02,.23);sonic.add(chest);
-const head=new THREE.Group();head.position.set(0,1.83,.03);sonic.add(head);
-const headBall=new THREE.Mesh(new THREE.SphereGeometry(.57,24,18),blueMat);headBall.scale.set(1,.94,.9);headBall.castShadow=true;head.add(headBall);
-const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.29,16,12),creamMat);muzzle.scale.set(1,.67,.75);muzzle.position.set(0,-.19,.49);head.add(muzzle);
-const nose=new THREE.Mesh(new THREE.SphereGeometry(.09,12,10),blackMat);nose.position.set(0,-.13,.7);head.add(nose);
-for(const s of [-1,1]){
- const eye=new THREE.Mesh(new THREE.SphereGeometry(.17,16,12),whiteMat);eye.scale.set(.78,1.25,.55);eye.position.set(s*.17,.13,.49);head.add(eye);
- const pupil=new THREE.Mesh(new THREE.SphereGeometry(.073,12,10),blackMat);pupil.position.set(s*.16,.11,.59);head.add(pupil);
- const ear=new THREE.Mesh(new THREE.ConeGeometry(.16,.48,4),blueMat);ear.position.set(s*.39,.48,-.05);ear.rotation.z=s*-.45;head.add(ear);
-}
-// Distinct swept-back quills.
-for(let i=0;i<5;i++){const q=new THREE.Mesh(new THREE.ConeGeometry(.22,.86,8),blueMat);q.rotation.x=-Math.PI/2-.12;q.rotation.z=(i-2)*.27;q.position.set((i-2)*.22,.13-i*.015,-.53-Math.abs(i-2)*.035);q.castShadow=true;head.add(q)}
-const backQuill=new THREE.Mesh(new THREE.ConeGeometry(.27,.8,8),darkBlueMat);backQuill.rotation.x=-Math.PI/2;backQuill.position.set(0,-.22,-.5);head.add(backQuill);
+const sonicVisual=new THREE.Group();sonic.add(sonicVisual);
+const shadowBlob=new THREE.Mesh(new THREE.CircleGeometry(.82,28),new THREE.MeshBasicMaterial({color:0x081b22,transparent:true,opacity:.28,depthWrite:false}));
+shadowBlob.rotation.x=-Math.PI/2;shadowBlob.position.y=.025;sonic.add(shadowBlob);
 
-function makeArm(side){
- const pivot=new THREE.Group();pivot.position.set(side*.37,1.42,0);sonic.add(pivot);
- const upper=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.42,4,8),blueMat);upper.position.y=-.26;upper.castShadow=true;pivot.add(upper);
- const cuff=new THREE.Mesh(new THREE.TorusGeometry(.125,.055,8,14),whiteMat);cuff.rotation.x=Math.PI/2;cuff.position.y=-.49;pivot.add(cuff);
- const glove=new THREE.Mesh(new THREE.SphereGeometry(.19,14,12),whiteMat);glove.scale.set(1.08,1.12,.85);glove.position.set(0,-.62,.02);pivot.add(glove);
- return pivot;
-}
-function makeLeg(side){
- const pivot=new THREE.Group();pivot.position.set(side*.21,.64,0);sonic.add(pivot);
- const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.12,.39,4,8),darkBlueMat);leg.position.y=-.25;leg.castShadow=true;pivot.add(leg);
- const boot=new THREE.Mesh(new THREE.BoxGeometry(.38,.24,.67),redMat);boot.position.set(0,-.52,.16);boot.rotation.x=-.06;boot.castShadow=true;pivot.add(boot);
- const stripe=new THREE.Mesh(new THREE.BoxGeometry(.25,.055,.49),whiteMat);stripe.position.set(0,-.405,.18);pivot.add(stripe);
- const cuff=new THREE.Mesh(new THREE.CylinderGeometry(.16,.17,.13,12),whiteMat);cuff.position.set(0,-.39,0);pivot.add(cuff);
- return pivot;
-}
-const arms=[makeArm(-1),makeArm(1)],legs=[makeLeg(-1),makeLeg(1)];
-const shadowBlob=new THREE.Mesh(new THREE.CircleGeometry(.68,24),new THREE.MeshBasicMaterial({color:0x081b22,transparent:true,opacity:.27,depthWrite:false}));shadowBlob.rotation.x=-Math.PI/2;shadowBlob.position.y=.025;sonic.add(shadowBlob);
+const SONIC_MODEL_URL="https://cdn.jsdelivr.net/gh/ialijannezhad-creator/Sonic-velocity@bc597c56df917ddb2f7151ce029514f51d962431/sonic_hd_full_rigged.glb";
+const sonicBoneRest=new Map();
+let sonicMixer=null;
+let sonicModelReady=false;
+const axisX=new THREE.Vector3(1,0,0);
+const axisY=new THREE.Vector3(0,1,0);
+const axisZ=new THREE.Vector3(0,0,1);
 
+function makePbrCompatibleGlb(buffer){
+ const bytes=new Uint8Array(buffer);
+ const view=new DataView(buffer);
+ if(bytes.length<20||view.getUint32(0,true)!==0x46546c67||view.getUint32(4,true)!==2) {
+  throw new Error("The Sonic asset is not a valid GLB 2.0 file.");
+ }
+ const oldJsonLength=view.getUint32(12,true);
+ const jsonType=view.getUint32(16,true);
+ if(jsonType!==0x4e4f534a) throw new Error("The GLB JSON chunk is missing.");
+ const jsonStart=20;
+ const jsonEnd=jsonStart+oldJsonLength;
+ const gltfJson=JSON.parse(new TextDecoder().decode(bytes.subarray(jsonStart,jsonEnd)).trim());
+
+ // This asset uses the removed KHR specular-glossiness extension.
+ // Convert its diffuse maps and factors to core glTF metallic-roughness before GLTFLoader parses it.
+ for(const material of (gltfJson.materials||[])){
+  const legacy=material.extensions?.KHR_materials_pbrSpecularGlossiness;
+  if(!legacy) continue;
+  const pbr=material.pbrMetallicRoughness||{};
+  if(legacy.diffuseFactor) pbr.baseColorFactor=legacy.diffuseFactor;
+  if(legacy.diffuseTexture) pbr.baseColorTexture=legacy.diffuseTexture;
+  pbr.metallicFactor=0.025;
+  pbr.roughnessFactor=THREE.MathUtils.clamp(1-(legacy.glossinessFactor??.4)*.62,.32,.88);
+  material.pbrMetallicRoughness=pbr;
+  delete material.extensions.KHR_materials_pbrSpecularGlossiness;
+  if(Object.keys(material.extensions).length===0) delete material.extensions;
+ }
+ for(const key of ["extensionsUsed","extensionsRequired"]){
+  if(gltfJson[key]) {
+   gltfJson[key]=gltfJson[key].filter(name=>name!=="KHR_materials_pbrSpecularGlossiness");
+   if(gltfJson[key].length===0) delete gltfJson[key];
+  }
+ }
+
+ const binaryHeader=jsonEnd;
+ const binaryLength=view.getUint32(binaryHeader,true);
+ const binaryType=view.getUint32(binaryHeader+4,true);
+ if(binaryType!==0x004e4942) throw new Error("The GLB binary chunk is missing.");
+ const binaryStart=binaryHeader+8;
+ const jsonBytes=new TextEncoder().encode(JSON.stringify(gltfJson));
+ const paddedJsonLength=(jsonBytes.length+3)&~3;
+ const totalLength=12+8+paddedJsonLength+8+binaryLength;
+ const output=new Uint8Array(totalLength);
+ const outView=new DataView(output.buffer);
+ outView.setUint32(0,0x46546c67,true);
+ outView.setUint32(4,2,true);
+ outView.setUint32(8,totalLength,true);
+ outView.setUint32(12,paddedJsonLength,true);
+ outView.setUint32(16,0x4e4f534a,true);
+ output.set(jsonBytes,20);
+ output.fill(0x20,20+jsonBytes.length,20+paddedJsonLength);
+ const newBinHeader=20+paddedJsonLength;
+ outView.setUint32(newBinHeader,binaryLength,true);
+ outView.setUint32(newBinHeader+4,0x004e4942,true);
+ output.set(bytes.subarray(binaryStart,binaryStart+binaryLength),newBinHeader+8);
+ return output.buffer;
+}
+
+function poseSonicBone(name,axis,angle){
+ const saved=sonicBoneRest.get(name);
+ if(!saved) return;
+ const offset=new THREE.Quaternion().setFromAxisAngle(axis,angle);
+ saved.node.quaternion.copy(saved.rest).multiply(offset);
+}
+
+async function loadSonicModel(){
+ const status=$("modelStatus"),button=$("startBtn");
+ status.textContent="DOWNLOADING SONIC CHARACTER…";
+ button.disabled=true;
+ button.textContent="LOADING SONIC…";
+ try{
+  const response=await fetch(SONIC_MODEL_URL,{mode:"cors",cache:"force-cache"});
+  if(!response.ok) throw new Error("Model download failed: HTTP "+response.status);
+  const source=await response.arrayBuffer();
+  const compatible=makePbrCompatibleGlb(source);
+  const loader=new GLTFLoader();
+  const gltf=await new Promise((resolve,reject)=>{
+   loader.parse(compatible,"",resolve,reject);
+  });
+
+  const model=gltf.scene;
+  model.updateMatrixWorld(true);
+  const bounds=new THREE.Box3().setFromObject(model);
+  const size=bounds.getSize(new THREE.Vector3());
+  const center=bounds.getCenter(new THREE.Vector3());
+  if(!Number.isFinite(size.y)||size.y<0.01) throw new Error("Sonic model has invalid dimensions.");
+
+  // Normalize model size and place the feet on the runner's ground plane.
+  const targetHeight=2.35;
+  const scale=targetHeight/size.y;
+  model.scale.setScalar(scale);
+  model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
+
+  model.traverse(object=>{
+   if(object.isMesh){
+    object.castShadow=true;
+    object.receiveShadow=true;
+    if(object.material){
+     const materials=Array.isArray(object.material)?object.material:[object.material];
+     for(const mat of materials){
+      mat.side=THREE.DoubleSide;
+      if("metalness" in mat) mat.metalness=Math.min(mat.metalness??0,.08);
+      if("roughness" in mat) mat.roughness=Math.max(mat.roughness??.5,.34);
+      if("envMapIntensity" in mat) mat.envMapIntensity=.62;
+      mat.needsUpdate=true;
+     }
+    }
+   }
+   if(object.isBone) sonicBoneRest.set(object.name,{node:object,rest:object.quaternion.clone()});
+  });
+  sonicVisual.add(model);
+  sonicModelReady=true;
+
+  // The supplied Take 01 clip has only time-zero keys. Do not play a zero-duration clip.
+  // Keep a mixer available for proper authored clips added to this rig later.
+  if(gltf.animations?.some(clip=>clip.duration>.02)){
+   sonicMixer=new THREE.AnimationMixer(model);
+   gltf.animations.filter(clip=>clip.duration>.02).forEach(clip=>sonicMixer.clipAction(clip).play());
+  }
+
+  status.textContent="SONIC MODEL READY • 107-BONE RIG • TEXTURES LOADED";
+  button.disabled=false;
+  button.textContent="START RUN  ▶";
+ }catch(error){
+  console.error("Sonic model could not be loaded:",error);
+  status.textContent="SONIC MODEL FAILED TO LOAD • CHECK CONNECTION AND RELOAD";
+  button.disabled=true;
+  button.textContent="MODEL UNAVAILABLE";
+ }
+}
+loadSonicModel();
 // Ring and obstacle pools.
 const ringGeo=new THREE.TorusGeometry(.48,.105,10,24);
 const ringObjects=[],hazardObjects=[];
@@ -255,18 +366,29 @@ function update(dt){
  if(input.stomp&&!state.onGround){state.vy=-22;state.stomp=true}
  state.vy-=29*dt;state.y+=state.vy*dt;
  if(state.y<=0){state.y=0;state.vy=0;state.onGround=true;state.stomp=false}
- sonic.position.set(pathX(0)+state.lane,terrainHeight(pathX(0)+state.lane,0)+.2+state.y,2.2);
+ sonic.position.set(pathX(0)+state.lane,terrainHeight(pathX(0)+state.lane,0)+.08+state.y,2.2);
  const targetLean=(input.left?-.22:input.right?.22:0)+(boosting?-.08:0);
  sonic.rotation.z=THREE.MathUtils.damp(sonic.rotation.z,targetLean,8,dt);
  sonic.rotation.x=THREE.MathUtils.damp(sonic.rotation.x,state.y>0?-.16:boosting?-.12:0,5,dt);
  const runRate=state.speed*.19;
  const swing=Math.sin(state.phase*runRate);
  const airborne=!state.onGround;
- legs[0].rotation.x=airborne?-.8: swing*.95;legs[1].rotation.x=airborne?-.8:-swing*.95;
- arms[0].rotation.x=airborne?1.1:-swing*.78;arms[1].rotation.x=airborne?1.1:swing*.78;
- arms[0].rotation.z=.16;arms[1].rotation.z=-.16;
- head.rotation.x=THREE.MathUtils.damp(head.rotation.x,boosting?-.1:0,5,dt);
- head.position.y=1.83+(state.onGround?Math.abs(swing)*.045:0);
+ const runBlend=THREE.MathUtils.clamp(state.speed/28,0,1);
+ const legSwing=swing*(.48+.2*runBlend);
+ poseSonicBone("Thigh_L_Reference",axisX,airborne?-.92:legSwing);
+ poseSonicBone("Thigh_R_Reference",axisX,airborne?-.92:-legSwing);
+ poseSonicBone("Calf_L_Reference",axisX,airborne?1.05:Math.max(0,-swing)*.78);
+ poseSonicBone("Calf_R_Reference",axisX,airborne?1.05:Math.max(0,swing)*.78);
+ poseSonicBone("Foot_L_Reference",axisX,airborne?-.22:-Math.max(0,swing)*.24);
+ poseSonicBone("Foot_R_Reference",axisX,airborne?-.22:-Math.max(0,-swing)*.24);
+ poseSonicBone("UpperArm_L_Reference",axisX,airborne?-.78:-swing*.48);
+ poseSonicBone("UpperArm_R_Reference",axisX,airborne?-.78:swing*.48);
+ poseSonicBone("ForeArm_L_Reference",axisX,airborne?-.38:-.12);
+ poseSonicBone("ForeArm_R_Reference",axisX,airborne?-.38:-.12);
+ poseSonicBone("Spine1_Reference",axisX,boosting?-.12:airborne?-.08:Math.abs(swing)*.018);
+ poseSonicBone("Head_Reference",axisX,boosting?-.08:0);
+ if(sonicMixer) sonicMixer.update(dt);
+ sonicVisual.rotation.y=THREE.MathUtils.damp(sonicVisual.rotation.y,boosting?0:0,6,dt);
  shadowBlob.scale.setScalar(1-state.y*.12);shadowBlob.material.opacity=Math.max(.08,.28-state.y*.07);
  for(const item of ringObjects){item.z+=forward;if(item.z>8){item.z-=250;item.active=true;item.mesh.visible=true}item.mesh.position.set(pathX(item.z)+item.lane,1.65+Math.sin(state.phase*2+item.phase)*.08,item.z);item.mesh.rotation.z+=dt*2.2;
   if(item.active&&Math.abs(item.z-2.2)<1.15&&Math.abs(item.mesh.position.x-sonic.position.x)<1.15&&Math.abs(item.mesh.position.y-(sonic.position.y+.25))<1.5){item.active=false;item.mesh.visible=false;state.rings++;$("rings").textContent=String(state.rings).padStart(3,"0");state.boost=Math.min(100,state.boost+2.5)}
@@ -281,7 +403,7 @@ function update(dt){
  camera.position.x=THREE.MathUtils.damp(camera.position.x,cx,3.4,dt);
  camera.position.y=THREE.MathUtils.damp(camera.position.y,5.3+state.y*.22,3,dt);
  camera.position.z=THREE.MathUtils.damp(camera.position.z,13.3,3,dt);
- camera.lookAt(sonic.position.x*.38,sonic.position.y+1.95,-8.5);
+ camera.lookAt(sonic.position.x*.38,sonic.position.y+1.42,-8.5);
  $("speed").textContent=String(Math.round(state.speed*3.6)).padStart(3,"0");
  $("boostfill").style.width=state.boost+"%";
  $("moveName").textContent=boosting?"BOOST":state.stomp?"STOMP":airborne?"JUMP / AIR CONTROL":"RUN";
