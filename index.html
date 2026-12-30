@@ -246,12 +246,50 @@ ribbon(19,.105,shoulderMat);ribbon(14.4,.19,roadMat);
 const rutMat=new THREE.MeshStandardMaterial({color:0x55402e,roughness:1});
 ribbon(.22,.205,rutMat,-4.65);ribbon(.22,.205,rutMat,4.65);
 
-// Distant rocky coastal cliffs and sea bands give the route a real horizon.
-const sea=new THREE.Mesh(new THREE.PlaneGeometry(650,650),waterMat);sea.rotation.x=-Math.PI/2;sea.position.set(0,-1.9,-180);scene.add(sea);
-const cliffMat=new THREE.MeshStandardMaterial({color:0x85836e,roughness:1});
-for(let side of [-1,1])for(let i=0;i<9;i++){
- const z=-235+i*30,x=side*(58+Math.sin(i*1.7)*9),h=14+((i*7)%13);
- const cliff=new THREE.Mesh(new THREE.ConeGeometry(18+((i*3)%7),h,6),cliffMat);cliff.position.set(x,h/2-1,z);cliff.rotation.z=side*.08;cliff.castShadow=true;cliff.receiveShadow=true;scene.add(cliff);
+// Coastal water with a reflective PBR surface and animated small waves.
+const sea=new THREE.Mesh(new THREE.PlaneGeometry(720,720,36,36),waterMat);
+sea.rotation.x=-Math.PI/2;sea.position.set(0,-1.9,-180);sea.receiveShadow=true;scene.add(sea);
+waterMat.normalMap=rockSurface.normalMap;waterMat.normalScale=new THREE.Vector2(.22,.22);
+const cliffMat=new THREE.MeshStandardMaterial({color:0x96917e,map:rockMap,normalMap:rockSurface.normalMap,normalScale:new THREE.Vector2(.8,.8),roughness:.96});
+const cliffGeo=new THREE.IcosahedronGeometry(1,2);
+{
+ const p=cliffGeo.attributes.position;
+ for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),v=1+.12*Math.sin(x*7+z*4)*Math.cos(y*9+x*2);p.setXYZ(i,x*v,y*v,z*v);}
+ cliffGeo.computeVertexNormals();
+}
+const cliffMain=new THREE.InstancedMesh(cliffGeo,cliffMat,18);
+const cliffShoulders=new THREE.InstancedMesh(cliffGeo,cliffMat,36);
+let ci=0,si=0;
+for(const side of [-1,1])for(let i=0;i<9;i++){
+ const z=-252+i*29,x=side*(57+Math.sin(i*1.7)*10),h=17+((i*7)%16);
+ dummy.position.set(x,-2+h*.48,z);dummy.rotation.set(.08*Math.sin(i),i*.7,side*.09);
+ dummy.scale.set(18+(i%3)*3,h,22+(i%4)*2);dummy.updateMatrix();cliffMain.setMatrixAt(ci++,dummy.matrix);
+ for(let j=0;j<2;j++){
+  dummy.position.set(x+side*(j===0?-12:13),-1+h*.24,z+(j===0?5:-7));
+  dummy.rotation.set(.16*j,i*1.2,side*.13);dummy.scale.set(10+j*2,h*.52,13+j*2);
+  dummy.updateMatrix();cliffShoulders.setMatrixAt(si++,dummy.matrix);
+ }
+}
+cliffMain.castShadow=true;cliffMain.receiveShadow=true;cliffShoulders.castShadow=true;cliffShoulders.receiveShadow=true;
+scene.add(cliffMain,cliffShoulders);
+
+// Layered soft cloud banks create distance instead of a flat sky backdrop.
+const cloudGeo=new THREE.SphereGeometry(1,14,10);
+const cloudMat=new THREE.MeshBasicMaterial({color:0xf3f5e8,transparent:true,opacity:.27,depthWrite:false});
+const cloudGroups=[];
+for(let i=0;i<9;i++){
+ const group=new THREE.Group();
+ for(let j=0;j<5;j++){
+  const puff=new THREE.Mesh(cloudGeo,cloudMat);
+  puff.position.set((j-2)*4.1,(j%2)*1.35,Math.sin(j*2+i)*1.8);
+  puff.scale.set(5.4+(j%3)*1.8,2.2+(j%2)*.9,3.1+(j%3)*.8);
+  group.add(puff);
+ }
+ group.position.set(-88+i*22,32+(i%3)*8,-155-(i%4)*42);
+ scene.add(group);cloudGroups.push(group);
+}
+function updateClouds(dt){
+ for(const cloud of cloudGroups){cloud.position.x+=dt*.42;if(cloud.position.x>112)cloud.position.x=-112;}
 }
 
 // Broad-canopy tropical forest, with animated instanced scenery for a real forward run feeling.
@@ -583,13 +621,17 @@ function update(dt){
  if(state.paused)return;
  state.phase+=dt;
  if(!state.started){
+  updateClouds(dt);
   const idleSwing=Math.sin(state.phase*2.7);
   animateSonicPose(idleSwing,false,false,true);
+  updateClouds(dt);
+  if(waterMat.userData.waveUniform)waterMat.userData.waveUniform.value=state.phase;
   sonic.position.set(pathX(0),terrainHeight(pathX(0),0)+.08+Math.sin(state.phase*5.4)*.035,2.2);
   sonic.rotation.x=THREE.MathUtils.damp(sonic.rotation.x,0,3,dt);
   if(sonicMixer)sonicMixer.update(dt);
   return;
  }
+ updateClouds(dt);
  const boosting=input.boost&&state.boost>0;
  const target=boosting?51:27;
  state.speed=THREE.MathUtils.damp(state.speed,target,boosting?2.8:1.05,dt);
